@@ -17,6 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
 import { 
   Table, 
   TableBody, 
@@ -25,6 +26,15 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Select } from '@/components/ui/select'
 
 // Fetch users data
 const { data: users, isLoading } = useUsers()
@@ -33,6 +43,16 @@ const { data: users, isLoading } = useUsers()
 const sorting = ref<SortingState>([])
 const columnFilters = ref<ColumnFiltersState>([])
 const globalFilter = ref('')
+
+// Edit modal state
+const isEditModalOpen = ref(false)
+const editingUser = ref<User | null>(null)
+const editForm = ref({
+  name: '',
+  email: '',
+  role: '',
+  status: '' as 'active' | 'inactive' | 'pending'
+})
 
 // Column definitions
 const columns: ColumnDef<User>[] = [
@@ -132,11 +152,40 @@ const table = useVueTable({
 
 // Action handlers
 function handleEdit(user: User) {
-  alert(`Edit user: ${user.name}`)
+  editingUser.value = user
+  editForm.value = {
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    status: user.status
+  }
+  isEditModalOpen.value = true
 }
 
 function handleDelete(user: User) {
   alert(`Delete user: ${user.name}`)
+}
+
+function handleSaveEdit() {
+  if (editingUser.value) {
+    // In a real app, you would call an API here to update the user
+    console.log('Saving user:', {
+      id: editingUser.value.id,
+      ...editForm.value
+    })
+    // Show success feedback
+    alert(`User "${editForm.value.name}" updated successfully!`)
+  }
+  closeEditModal()
+}
+
+function closeEditModal() {
+  isEditModalOpen.value = false
+  editingUser.value = null
+}
+
+function updateStatus(value: string) {
+  editForm.value.status = value as 'active' | 'inactive' | 'pending'
 }
 </script>
 
@@ -255,4 +304,64 @@ function handleDelete(user: User) {
       </div>
     </CardContent>
   </Card>
+
+  <!-- Edit User Modal -->
+  <Dialog :open="isEditModalOpen" @update:open="(open) => !open && closeEditModal()">
+    <DialogContent class="sm:max-w-[425px]">
+      <DialogHeader>
+        <DialogTitle>Edit User</DialogTitle>
+        <DialogDescription>
+          Make changes to the user information. Click save when you're done.
+        </DialogDescription>
+      </DialogHeader>
+      <div class="grid gap-4 py-4">
+        <div class="grid grid-cols-4 items-center gap-4">
+          <Label for="edit-name" class="text-right">Name</Label>
+          <Input
+            id="edit-name"
+            v-model="editForm.name"
+            class="col-span-3"
+            placeholder="Enter name"
+          />
+        </div>
+        <div class="grid grid-cols-4 items-center gap-4">
+          <Label for="edit-email" class="text-right">Email</Label>
+          <Input
+            id="edit-email"
+            v-model="editForm.email"
+            type="email"
+            class="col-span-3"
+            placeholder="Enter email"
+          />
+        </div>
+        <div class="grid grid-cols-4 items-center gap-4">
+          <Label for="edit-role" class="text-right">Role</Label>
+          <Input
+            id="edit-role"
+            v-model="editForm.role"
+            class="col-span-3"
+            placeholder="Enter role"
+          />
+        </div>
+        <div class="grid grid-cols-4 items-center gap-4">
+          <Label for="edit-status" class="text-right">Status</Label>
+          <Select 
+            id="edit-status"
+            :model-value="editForm.status" 
+            class="col-span-3"
+            @update:model-value="updateStatus"
+          >
+            <option value="" disabled>Select status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="pending">Pending</option>
+          </Select>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="closeEditModal">Cancel</Button>
+        <Button @click="handleSaveEdit">Save Changes</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
